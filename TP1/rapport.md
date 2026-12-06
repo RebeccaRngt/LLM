@@ -13,7 +13,7 @@ pip install -r TP1/requirements.txt
     * seed fixe: 1 
     * OS: macOS 15.1.1
     * Python: 3.12.8
-    * Bibliothèques: transformers [5.26.0], torch [2.15.0], plotly [7.2.0], scikit-learn [1.9.1]
+    * Bibliothèques: transformers [4.48.3], torch [2.15.0], plotly [7.2.0], scikit-learn [1.9.1]
 
 &nbsp;
 
@@ -145,4 +145,101 @@ Les 10 propositions (token + proba):
 
 Les prédictions sont globalement plausibles, après "Artificial intelligence is", GPT-2 propose des mots ouvant compléter grammaticalement la phrase comme ' a', ' the' ou ' an'. On observe également que toutes les propositions de tokens précédés d'un espace, ce qui montre que les espaces sont intégrés directement dans la tokenisation. Aucun token de ponctuation n'apparaît dans les dix premières prédictions
 
+&nbsp;
 
+## Exercice 5 : Exploration des méthodes de génération avec GPT-2
+
+5.a) Le fixe est fixé à SEED = 1. Centrairement à la tokenisation et au calcul de perlexité, la génération par échantillonnage comporte une part aléatoire dans le choix des tokens. Fixer le seed permet donc de reproduire les mêmes séquences à chaque exécution et de comparer objectivement l'effet des hyperparamètres
+
+&nbsp;
+
+5.b) texte généré : 
+
+The future of artificial intelligence is uncertain.
+
+"We're not sure what the future will look like," said Dr. Michael S. Schoenfeld, a professor of computer science at the University of California, Berkeley. "But we're not
+
+Les 3 exécutions produisent le même texte, celà confirme. la reproductibilité de la génération. En Effet, le seed fixe la graine aléatoire, garantissant les mêmes tirages pseudo-aléatoires dans les mêmes conditions
+
+[Capture d'écran d'une exécution](img/capture_5b.png)
+
+&nbsp;
+
+5.c)
+* SEED 1
+Setting `pad_token_id` to `eos_token_id`:50256 for open-end generation.
+The future of artificial intelligence is up in the air, and the future of artificial intelligence is now about to change. For now, we're just waiting for the technology to be perfected so that we can take it to the next level.
+
+    The
+
+* SEED 5
+Setting `pad_token_id` to `eos_token_id`:50256 for open-end generation.
+The future of artificial intelligence is uncertain. Although it has the potential to revolutionize the way we think, it may not be for good.
+
+    Advertisement
+
+    So what happens when artificial intelligence goes too far, and we get a good deal of
+
+Contrairement au greedy qui selectionne systématiquemet le token le plus probable, le sampling poduit des textes plus variés selon la seed. Les générations présentent une certaines cohérence, mais aussi des répétitions et parfois des enchaînements moins naturels
+* La température contrôle la diversité : une température élevée augmente l'aléatoire tandis qu'une température faible favorise les tokens les plus probables
+* top_k limit les aux K tokens les plus probables
+* top_p conserve les tokens dont le probabilité cumulée atteint un seuil donné. 
+Ces paramètres permettent donc de contrôler le compromis entre diversité, cohérence et prévisilbilité
+
+&nbsp;
+
+5.d)
+
+* SEED 3 sans pénalité :
+Setting `pad_token_id` to `eos_token_id`:50256 for open-end generation.
+The future of artificial intelligence is bright and bright. The future of the Internet of Things, and the future of the future of the Internet of Things industry.
+
+    The future of the Internet of Things, and the future of the Internet of Things industry
+
+* SEED 3 avec pénalité :
+Setting `pad_token_id` to `eos_token_id`:50256 for open-end generation.
+The future of artificial intelligence is bright and exciting. We need a way to capture that information, but it has been very challenging for us," said James Pritchard from the University's Centre on Artificial Intelligence (CAI), who was not involved in
+
+La pénalité de répétition réduit nettement les répétitions: sans pénalité, GPT-2 répète plusieurs fois "bright" et "the future of the Internet of Things". Avec pénalité, le texte est plus varié et plus fluide. Cependant, cette pénalité peut aussi pousser le modèle à choisir des mots moins prévisibles, entraînant parfois des fomulations moins naturelles ou des chargements de sujet
+
+&nbsp;
+
+5.e) 
+
+* SEED 4 - TEMPERATURE 0.1:
+Setting `pad_token_id` to `eos_token_id`:50256 for open-end generation.
+The future of artificial intelligence is uncertain, but it's clear that the technology will be used to help us better understand our lives.
+
+* SEED 4 - TEMPERATURE 2.0:
+Setting `pad_token_id` to `eos_token_id`:50256 for open-end generation.
+The future of artificial intelligence is very, really important." His remarks follow what Dr Smith and other scientists said just yesterday about DARPA's ability to help commercialize technology — including helping firms learn new tricks over decades at a fraction compared with the human lifetime
+
+Une température faible (0.1) favorise les mots les plus probables, ce qui produit un texte plus prévisible et cohérent, mais moins varié. Au contraire, une température élevée (2.0) permet davantage de choix inattendus et rend le texte plus diversifié, mais peut nuire à sa cohérence. On observe cet effet dans le secon exemple , dont certaines formulations sont moins naturelles
+
+&nbsp;
+
+5.f)
+* Sortie beam search:
+Setting `pad_token_id` to `eos_token_id`:50256 for open-end generation.
+    The future of artificial intelligence is in the hands of the next generation of scientists and engineers.
+
+    The future of artificial intelligence is in the hands of the next generation of scientists and engineers.
+
+    The future of artificial intelligence is in the hands of
+
+Avec le beam search (num_beams=5), le modèle explore plusieurs continuations et privilégie celle qui obtient la meilleure probabilité globale. Le résultat est généralement plus fluide et cohérent, mais aussi plus générique et prévisible. On remarque ici que la phrase générée est assez classique et répète, cette méthode donne donc moins de diversité que l'échantillonnage qui permet des formulations plus variées et inattendues
+
+&nbsp;
+
+5.g)
+Paramètres identiques pour les 3 essais:
+* max_length = 50
+* early_stopping = True
+
+| nombre de beams | temps de génération |
+| ----- | ----- |
+| 5 | 1.298 s |
+| 10 | 1.766 s |
+| 20 | 2.304 s |
+
+On constate que le temps de génération augmente avec le nombre de beams passant de 1,298 s pour 5 à 2,304 pour 20 beams. Cela s'explique par le fait que le modèle explore plusieurs continuations possibles à chaque étape, au lieu de suivre un seul chemin pour comparer les différentes possibilités. Cette exploration en plus ralentit donc la génération, sans garantir une amélioration visible du résultat: ici le texte obtenu rste quasiement identique pour les 3 valeurs
